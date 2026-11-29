@@ -15,7 +15,6 @@ A small plugin for byobu (tmux backend). v0.2.0
 
 1. **Context-sensitive shortcut hints**: the status bar shows the keys that work in your current situation.
 2. **Optional: rgb-garbage fix**: stops strings like `11;rgb:1717/1414/2121` from leaking into your prompt. Off by default; `install.sh` asks whether you want it.
-3. **Optional: default 2x2 layout**: every new byobu session starts split into four panes, all opened in your home directory. Off by default; `install.sh` asks whether you want it. See [the layout section](#default-2x2-layout-optional).
 
 ```
  0:bash 1:vim*   Shift+Arrows:Move Ctrl+a then Ctrl+Arrows:Resize Shift+F11:Zoom Ctrl+F6:Close  2x3.0GHz 11-14 21:30
@@ -63,12 +62,11 @@ cd ~/.local/share/byobu-keyhints
 ./install.sh
 ```
 
-`install.sh` does four things. Running it again never adds a second block.
+`install.sh` does three things. Running it again never adds a second block.
 
 1. Backs up your existing `.tmux.conf` (as `.tmux.conf.bak-<timestamp>`; skipped if the file is empty).
 2. Asks whether to enable the optional [rgb-garbage fix](#the-rgb-garbage-fix-optional) (default: no).
-3. Asks whether to enable the optional [default 2x2 layout](#default-2x2-layout-optional) (default: no). If yes, it writes `windows.tmux` next to `.tmux.conf`.
-4. Appends a block to byobu's `.tmux.conf` that loads this plugin:
+3. Appends a block to byobu's `.tmux.conf` that loads this plugin:
 
 ```tmux
 # >>> byobu-keyhints >>>
@@ -82,11 +80,9 @@ To skip the question, pass a flag:
 ```bash
 ./install.sh --with-rgb-fix   # enable the fix
 ./install.sh --no-rgb-fix     # don't enable it
-./install.sh --with-layout    # enable the 2x2 layout
-./install.sh --no-layout      # don't enable it
 ```
 
-The flags can be combined. Without a terminal (for example in a script) and without a flag, both options are left off.
+Without a terminal (for example in a script) and without a flag, the fix is left off.
 To change the choice later, run `./uninstall.sh` and then `./install.sh` again, or add or remove the `set -g @byobu_fix_osc_garbage 1` line by hand.
 
 The block goes into `~/.byobu/.tmux.conf` if `~/.byobu` exists, otherwise into `~/.config/byobu/.tmux.conf` (the same lookup order as byobu).
@@ -131,7 +127,6 @@ Then press `F5`, and press `prefix`, then `Shift+i` (`I`) to let tpm download th
 
 - **Use `@tpm_plugins`, not `set -g @plugin`.** tpm finds `@plugin` lines by reading `~/.tmux.conf` (or `~/.config/tmux/tmux.conf`), but byobu loads its own `.tmux.conf` instead, so tpm never sees them. `@tpm_plugins` is read from the running tmux, so it works from byobu's file. (If you already keep `@plugin` lines in `~/.tmux.conf`, adding `source-file ~/.tmux.conf` before the `run` line also works.)
 - To enable the [rgb-garbage fix](#the-rgb-garbage-fix-optional), put `set -g @byobu_fix_osc_garbage 1` **before** the `run` line.
-- The [default 2x2 layout](#default-2x2-layout-optional) is only available through `install.sh`.
 - Pick one route. Using both tpm and `install.sh` is harmless (loading twice does not stack anything), but pointless.
 - tpm itself uses `git` and the network to download plugins. The "no sudo, no network" badge describes the `install.sh` route.
 - Uninstall: remove `kokowa194/byobu-keyhints` from `@tpm_plugins`, press `prefix`, then `Alt+u`, and restart byobu.
@@ -157,7 +152,7 @@ Run `./uninstall.sh` and `./install.sh` again from the new location.
 ./uninstall.sh
 ```
 
-Removes only the block that `install.sh` added, leaving the rest of `.tmux.conf` untouched. If you enabled the 2x2 layout, it also empties `windows.tmux` (only when the file is exactly what `install.sh` wrote).
+Removes only the block that `install.sh` added, leaving the rest of `.tmux.conf` untouched. If you enabled the 2x2 layout that `install.sh --with-layout` offered up to v0.2.0, it also empties `windows.tmux` (only when the file is exactly what `install.sh` wrote).
 To fully restore `escape-time` and the key bindings, restart byobu.
 
 ## The rgb-garbage fix (optional)
@@ -176,28 +171,6 @@ If junk still appears, raise the value by adding `set -sg escape-time 100` at th
 
 The same symptom has been reported outside byobu, for example in
 [microsoft/terminal #18004](https://github.com/microsoft/terminal/issues/18004).
-
-## Default 2x2 layout (optional)
-
-With `./install.sh --with-layout`, every new byobu session starts like this, all four panes opened in your home directory and the cursor in the top-left one:
-
-```
-+-----------+-----------+
-|     0     |     2     |
-+-----------+-----------+
-|     1     |     3     |
-+-----------+-----------+
-```
-
-It works through byobu's own `windows.tmux` file (`~/.config/byobu/windows.tmux`), which byobu hands to tmux when it creates a session. The plugin adds no code of its own for this.
-
-Things to know:
-
-- **Only new sessions get the layout.** An already running session is not changed.
-- **`byobu` always starts a new session** while `windows.tmux` is non-empty. Normally byobu offers a menu to attach to an existing session; with a custom `windows.tmux` it skips that menu. If byobu auto-starts when you open a WSL terminal, each new terminal gets its own fresh 2x2 session.
-- **`windows.tmux` is one line.** byobu splits the file on whitespace into tmux's command line, so comments and quotes cannot be used. For the same reason the home directory is written as an absolute path.
-- **A `windows.tmux` you wrote yourself is never overwritten.** `install.sh --with-layout` stops and tells you. `uninstall.sh` only empties the file if its content is exactly what `install.sh` wrote.
-- To use another layout, edit `windows.tmux` by hand (for example `new-session ; split-window -h`). Run `./uninstall.sh` first if you want the plugin to forget about the file.
 
 ## Windows Terminal conflicts
 
@@ -237,7 +210,7 @@ TPM_DIR=/path/to/tpm bash tests/tpm.sh   # does the README's tpm setup work? (sk
 
 - the shell scripts contain no network commands, `sudo`, `eval`, `base64`, `chmod`/`chown` or recursive `rm`, and no URLs appear in any script or `.tmux` file;
 - the `.tmux` files run no shell commands (no `run-shell`, no `#(...)`, and every `if-shell` uses `-F`);
-- `install.sh` / `uninstall.sh`, run against a throwaway `HOME`, create only `.config/byobu/.tmux.conf` and `windows.tmux`, and uninstall leaves both empty again;
+- `install.sh` / `uninstall.sh`, run against a throwaway `HOME`, create only `.config/byobu/.tmux.conf`, and uninstall leaves it empty again;
 - every tracked file is plain text, and `byobu-keyhints.tmux` (the tpm entry point) is the only executable `.tmux` file;
 - `shellcheck` is clean (skipped if it is not installed).
 

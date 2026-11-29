@@ -9,12 +9,11 @@ config_dir() {
   fi
 }
 
-# byobu runs `tmux $(cat windows.tmux)`: the file is split on whitespace into tmux's
-# command line, so it must be ONE line with no comments and no quotes. That is also why
-# the home directory is written as an absolute path (tmux does not expand ~ there), and
-# why uninstall.sh recognises our file by exact content instead of by a marker comment.
-# Panes: 0 top-left, 1 bottom-left, 2 top-right, 3 bottom-right. Focus ends on pane 0.
-layout_line() {
+# The windows.tmux line that install.sh --with-layout wrote up to v0.2.0 (the option is
+# gone now). Kept only so uninstall.sh can still remove it from older installs. A
+# windows.tmux cannot hold a marker comment (byobu splits it on whitespace into tmux's
+# command line), so the file is recognised by this exact content instead.
+legacy_layout_line() {
   local c="-c $HOME"
   echo "new-session $c ; split-window -h $c ; split-window -v $c ; select-pane -t 0 ; split-window -v $c ; select-pane -t 0"
 }

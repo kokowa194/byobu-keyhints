@@ -166,7 +166,7 @@ def make_sandbox(root):
         "TMUX_TMPDIR": os.path.join(root, "tmux-tmp"),
     }
     os.makedirs(env["TMUX_TMPDIR"])
-    subprocess.run([os.path.join(REPO, "install.sh"), "--no-rgb-fix", "--no-layout"],
+    subprocess.run([os.path.join(REPO, "install.sh"), "--no-rgb-fix"],
                    env=env, check=True, stdout=subprocess.DEVNULL)
     # Answer byobu's first-run "ctrl-a mode" question up front. Screen mode makes
     # Ctrl+a the prefix, which is what the README describes.

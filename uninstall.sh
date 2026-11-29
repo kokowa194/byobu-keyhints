@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Remove only the block(s) that install.sh appended to .tmux.conf,
-# and windows.tmux if (and only if) it is exactly the layout install.sh wrote.
+# and windows.tmux if (and only if) it is exactly the 2x2 layout that install.sh
+# --with-layout wrote up to v0.2.0.
 set -euo pipefail
 
 # shellcheck source=lib.sh
@@ -32,7 +33,7 @@ for name in "${NAMES[@]}"; do
   removed=1
 done
 
-if [ -s "$WINDOWS_FILE" ] && [ "$(cat "$WINDOWS_FILE")" = "$(layout_line)" ]; then
+if [ -s "$WINDOWS_FILE" ] && [ "$(cat "$WINDOWS_FILE")" = "$(legacy_layout_line)" ]; then
   : > "$WINDOWS_FILE"   # empty it (byobu ignores an empty file) instead of deleting
   removed=1
   echo "Removed the 2x2 layout from $WINDOWS_FILE"
