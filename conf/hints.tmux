@@ -22,8 +22,9 @@ set -g @byobu_hint_style "#[fg=colour222]"
 # Columns kept free for byobu's own status items other than the window list (logo,
 # release, uptime, load, CPU, memory, disk, date and time: about 65 on a stock byobu).
 # The window list is measured separately. When the hint would not fit in what is left,
-# the *_short text is shown instead. Raise this if your status bar shows more items
-# (hostname, IP address, ...).
+# the *_short text is shown instead, and when even that does not fit, no hint at all
+# (a cut-off hint would also hide the window list). Raise this if your status bar shows
+# more items (hostname, IP address, ...).
 set -g @byobu_hint_reserve 70
 
 # ---- Hint text per situation (highest priority first) ----
@@ -37,7 +38,7 @@ set -g @byobu_hint_prefix_short "[#{s/C-/Ctrl+/:prefix}] %/|:Split z:Zoom [:Copy
 set -g @byobu_hint_copy "[Copy mode] Arrows/PgUp:Scroll Space:Select v:Rectangle Enter:Copy /:Search q:Quit (paste: #{s/C-/Ctrl+/:prefix} ])"
 set -g @byobu_hint_copy_short "[Copy] Space:Select Enter:Copy /:Search q:Quit"
 # 3. Typing into ALL panes (Alt+F9). Easy to trigger by accident, so make it loud.
-#    Already short, so it has no *_short text (same for 4).
+#    Already short, so it has no *_short text, and it is shown at any width (same for 4).
 set -g @byobu_hint_sync "#[fg=colour231,bg=colour160,bold] WARNING: typing goes to ALL panes  Alt+F9:Turn off "
 # 4. Zoomed (Shift+F11)
 set -g @byobu_hint_zoom "[Zoomed] Shift+F11:Unzoom"
@@ -58,14 +59,18 @@ set -g @byobu_hint_single_short "Ctrl+F2/Shift+F2:Split F2:New window"
 # Numbers go through #{e|...|:} because plain #{<:...} compares strings ("90" > "140").
 # With no client (e.g. `tmux display -p` from a script) there is no width: treat as wide.
 set -g @byobu_hint_room "#{?client_width,#{e|-|:#{client_width},#{e|+|:#{@byobu_hint_reserve},#{n:#{W:#{E:window-status-format} }}}},9999}"
-# Long or short text per situation: short when the long text (#{n:} = its length) does
-# not fit in @byobu_hint_room. tmux formats have no functions, hence one line each.
-set -g @byobu_hint_pick_prefix "#{?#{e|<|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_prefix}}},#{E:@byobu_hint_prefix_short},#{E:@byobu_hint_prefix}}"
-set -g @byobu_hint_pick_copy "#{?#{e|<|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_copy}}},#{E:@byobu_hint_copy_short},#{E:@byobu_hint_copy}}"
-set -g @byobu_hint_pick_panes "#{?#{e|<|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_panes}}},#{E:@byobu_hint_panes_short},#{E:@byobu_hint_panes}}"
+# Long text if it fits in @byobu_hint_room (#{n:} = its length), else the short text if
+# that fits, else nothing. tmux formats have no functions, hence one line each.
+set -g @byobu_hint_pick_prefix "#{?#{e|>=|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_prefix}}},#{E:@byobu_hint_prefix},#{?#{e|>=|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_prefix_short}}},#{E:@byobu_hint_prefix_short},}}"
+set -g @byobu_hint_pick_copy "#{?#{e|>=|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_copy}}},#{E:@byobu_hint_copy},#{?#{e|>=|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_copy_short}}},#{E:@byobu_hint_copy_short},}}"
+set -g @byobu_hint_pick_panes "#{?#{e|>=|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_panes}}},#{E:@byobu_hint_panes},#{?#{e|>=|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_panes_short}}},#{E:@byobu_hint_panes_short},}}"
 set -g @byobu_hint_single_long "#{?#{e|>|:#{session_windows},1},#{E:@byobu_hint_single_windows},#{E:@byobu_hint_single}}"
-set -g @byobu_hint_pick_single "#{?#{e|<|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_single_long}}},#{E:@byobu_hint_single_short},#{E:@byobu_hint_single_long}}"
-set -g @byobu_hint "#{?#{@byobu_hint_enabled},#{E:@byobu_hint_style}#{?client_prefix,#{E:@byobu_hint_pick_prefix},#{?pane_in_mode,#{E:@byobu_hint_pick_copy},#{?synchronize-panes,#{E:@byobu_hint_sync},#{?window_zoomed_flag,#{E:@byobu_hint_zoom},#{?#{>:#{window_panes},1},#{E:@byobu_hint_pick_panes},#{E:@byobu_hint_pick_single}}}}}}#[default] ,}"
+set -g @byobu_hint_pick_single "#{?#{e|>=|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_single_long}}},#{E:@byobu_hint_single_long},#{?#{e|>=|:#{E:@byobu_hint_room},#{n:#{E:@byobu_hint_single_short}}},#{E:@byobu_hint_single_short},}}"
+# The text for the current situation (empty if nothing fits). The sync and zoom hints
+# skip the width check on purpose.
+set -g @byobu_hint_text "#{?client_prefix,#{E:@byobu_hint_pick_prefix},#{?pane_in_mode,#{E:@byobu_hint_pick_copy},#{?synchronize-panes,#{E:@byobu_hint_sync},#{?window_zoomed_flag,#{E:@byobu_hint_zoom},#{?#{>:#{window_panes},1},#{E:@byobu_hint_pick_panes},#{E:@byobu_hint_pick_single}}}}}}"
+# Style and trailing space only around a non-empty text, so a hidden hint leaves nothing.
+set -g @byobu_hint "#{?#{@byobu_hint_enabled},#{?#{E:@byobu_hint_text},#{E:@byobu_hint_style}#{E:@byobu_hint_text}#[default] ,},}"
 
 # ---- Prepend to byobu's status-right ----
 # byobu resets status-right to its default on every F5 before re-reading this file,

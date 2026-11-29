@@ -91,19 +91,31 @@ t set -g @byobu_hint_reserve "$((width - winlist - len))"
 check_eq "boundary: exactly enough room keeps the long text" "long" "$(kind 'Ctrl+a then Ctrl+Arrows:Resize')"
 t set -g @byobu_hint_reserve "$((width - winlist - len + 1))"
 check_eq "boundary: one column short switches to the short text" "short" "$(kind 'Ctrl+a then Ctrl+Arrows:Resize')"
+# Same boundary for the short text: 0 columns to spare keeps it, 1 short hides the hint.
+short_len="$(ch '#{n:#{E:@byobu_hint_panes_short}}')"
+t set -g @byobu_hint_reserve "$((width - winlist - short_len))"
+check_eq "boundary: the short text with exactly enough room" "Shift+Arrows:Move Shift+F11:Zoom Ctrl+F6:Close" "$(ch '#{E:@byobu_hint_text}')"
+t set -g @byobu_hint_reserve "$((width - winlist - short_len + 1))"
+check_eq "boundary: when not even the short text fits, nothing is shown (no style, no space)" "" "$(ch '#{E:@byobu_hint}')"
+t setw -t t synchronize-panes on
+check "...but the all-panes warning is shown at any width" "WARNING: typing goes to ALL panes" "$(ch '#{E:@byobu_hint}')"
+t setw -t t synchronize-panes off
+t resize-pane -Z -t t
+check "...and so is the zoom hint" "[Zoomed] Shift+F11:Unzoom" "$(ch '#{E:@byobu_hint}')"
+t resize-pane -Z -t t
 t set -g @byobu_hint_reserve 70
-to resize-window -t o -x 100; sleep 0.3
-check_eq "inner client follows the outer width" "100" "$(ch '#{client_width}')"
-check "100 columns: several panes shows the short text" "Shift+Arrows:Move Shift+F11:Zoom Ctrl+F6:Close" "$(ch '#{E:@byobu_hint}')"
+to resize-window -t o -x 130; sleep 0.3   # room 130-70-winlist: short texts fit, long ones do not
+check_eq "inner client follows the outer width" "130" "$(ch '#{client_width}')"
+check "130 columns: several panes shows the short text" "Shift+Arrows:Move Shift+F11:Zoom Ctrl+F6:Close" "$(ch '#{E:@byobu_hint}')"
 t copy-mode -t t
-check "100 columns: copy mode shows the short text" "[Copy] Space:Select Enter:Copy" "$(ch '#{E:@byobu_hint}')"
+check "130 columns: copy mode shows the short text" "[Copy] Space:Select Enter:Copy" "$(ch '#{E:@byobu_hint}')"
 t send-keys -t t -X cancel
 to send-keys -t o C-a; sleep 0.3
-check "100 columns: prefix shows the short text" "[Ctrl+a] %/|:Split z:Zoom" "$(ch '#{E:@byobu_hint}')"
+check "130 columns: prefix shows the short text" "[Ctrl+a] %/|:Split z:Zoom" "$(ch '#{E:@byobu_hint}')"
 t switch-client -c "$client" -T root        # leave the prefix table directly, no key timing
 check_eq "prefix is released" "0" "$(ch '#{client_prefix}')"
 t kill-pane -t t:0.1
-check "100 columns: single pane shows the short text" "Ctrl+F2/Shift+F2:Split F2:New window" "$(ch '#{E:@byobu_hint}')"
+check "130 columns: single pane shows the short text" "Ctrl+F2/Shift+F2:Split F2:New window" "$(ch '#{E:@byobu_hint}')"
 to kill-server 2>/dev/null
 
 echo "# tpm entry point (byobu-keyhints.tmux)"

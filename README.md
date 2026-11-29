@@ -33,7 +33,7 @@ Checked from the top; the first match wins.
 | Several panes in the window | move, resize, zoom, close |
 | A single pane | split, new window, rename, and scroll back (one window) or switch window (two or more) |
 
-On a narrow terminal, where the full text would be cut off, a shorter text with only the most used keys is shown instead (see [Narrow terminals](#narrow-terminals)).
+On a narrow terminal, where the full text would be cut off, a shorter text with only the most used keys is shown instead, or no hint at all if even that does not fit (see [Narrow terminals](#narrow-terminals)).
 
 The hint calls no shell scripts. It is built purely from tmux format conditionals,
 so it costs nothing and switches the instant you press a key.
@@ -146,7 +146,8 @@ Run `./uninstall.sh` and `./install.sh` again from the new location.
 |---|---|
 | No hint appears | Did you press `F5`? Did you turn it off with `prefix` then `H`? If `~/.byobu` exists, it takes priority and the block was installed there. |
 | `escape-time` is still 0 | You may not have enabled the rgb fix (see the install steps). If you did, quit byobu and start it again. |
-| The start of the hint is cut off | Your status bar shows more than byobu's stock items (for example hostname or IP address). Raise `@byobu_hint_reserve` (see [Narrow terminals](#narrow-terminals)). Below about 110 columns even the short text does not fit next to byobu's own items. |
+| The start of the hint is cut off | Your status bar shows more than byobu's stock items (for example hostname or IP address). Raise `@byobu_hint_reserve` (see [Narrow terminals](#narrow-terminals)). |
+| The hint is gone on a narrow terminal | Expected below about 110 to 120 columns: not even the short text fits next to byobu's own items, so the hint steps aside instead of covering the window list. Widen the terminal, or lower `@byobu_hint_reserve` if your status bar has fewer items. |
 
 ### Uninstall
 
@@ -185,7 +186,7 @@ These byobu keys are often taken by Windows Terminal's defaults, so the hints do
 
 ## Narrow terminals
 
-Each hint has a long and a short text. The long one is shown when it fits next to byobu's own status items; otherwise the short one is.
+Each hint has a long and a short text. The long one is shown when it fits next to byobu's own status items; otherwise the short one is. If even the short one does not fit, no hint is shown, because a cut-off hint would also cover the window list.
 
 | Situation | Short text |
 |---|---|
@@ -194,11 +195,11 @@ Each hint has a long and a short text. The long one is shown when it fits next t
 | Several panes | `Shift+Arrows:Move Shift+F11:Zoom Ctrl+F6:Close` |
 | A single pane | `Ctrl+F2/Shift+F2:Split F2:New window` |
 
-The zoom and "all panes" hints are short already and are never shortened.
+The zoom and "all panes" hints are short already. They are never shortened and are shown at any width, so the warning about typing into all panes cannot disappear.
 
 "Fits" means: terminal width minus the window list minus `@byobu_hint_reserve` (default `70`, the columns byobu's other items take on a stock install) is at least the length of the long text.
 The window list is measured, so opening more windows or giving them long names moves the switch point by itself.
-On a stock byobu the long texts need roughly 150 to 175 columns, depending on the situation (copy mode is the longest).
+On a stock byobu with one window, the long texts need roughly 150 to 175 columns and the short ones 110 to 120, depending on the situation (copy mode is the longest).
 Everything is worked out with tmux formats, so this costs no shell call either.
 
 ## Customize
