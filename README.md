@@ -31,7 +31,9 @@ Checked from the top; the first match wins.
 | Typing into all panes (`Alt+F9`) | a **red warning** and the key to turn it off |
 | Zoomed (`Shift+F11`) | the key to unzoom |
 | Several panes in the window | move, resize, zoom, close |
-| A single pane | split, new window, switch window, rename |
+| A single pane | split, new window, rename, and scroll back (one window) or switch window (two or more) |
+
+On a narrow terminal, where the full text would be cut off, a shorter text with only the most used keys is shown instead (see [Narrow terminals](#narrow-terminals)).
 
 The hint calls no shell scripts. It is built purely from tmux format conditionals,
 so it costs nothing and switches the instant you press a key.
@@ -144,7 +146,7 @@ Run `./uninstall.sh` and `./install.sh` again from the new location.
 |---|---|
 | No hint appears | Did you press `F5`? Did you turn it off with `prefix` then `H`? If `~/.byobu` exists, it takes priority and the block was installed there. |
 | `escape-time` is still 0 | You may not have enabled the rgb fix (see the install steps). If you did, quit byobu and start it again. |
-| The right end is cut off and the first key names are missing | The terminal is too narrow. With several panes or after pressing the prefix you need about 140 columns. Shorten the text (see [Customize](#customize)). |
+| The start of the hint is cut off | Your status bar shows more than byobu's stock items (for example hostname or IP address). Raise `@byobu_hint_reserve` (see [Narrow terminals](#narrow-terminals)). Below about 110 columns even the short text does not fit next to byobu's own items. |
 
 ### Uninstall
 
@@ -181,6 +183,24 @@ These byobu keys are often taken by Windows Terminal's defaults, so the hints do
 | `Alt+Shift+Arrows` (resize pane) | WT pane resize | `prefix`, then `Ctrl+Arrows` |
 | `Alt+Left/Right` (switch window) | WT pane focus movement | `F3` / `F4` |
 
+## Narrow terminals
+
+Each hint has a long and a short text. The long one is shown when it fits next to byobu's own status items; otherwise the short one is.
+
+| Situation | Short text |
+|---|---|
+| After the prefix | `[Ctrl+a] %/\|:Split z:Zoom [:Copy d:Detach` |
+| Copy mode | `[Copy] Space:Select Enter:Copy /:Search q:Quit` |
+| Several panes | `Shift+Arrows:Move Shift+F11:Zoom Ctrl+F6:Close` |
+| A single pane | `Ctrl+F2/Shift+F2:Split F2:New window` |
+
+The zoom and "all panes" hints are short already and are never shortened.
+
+"Fits" means: terminal width minus the window list minus `@byobu_hint_reserve` (default `70`, the columns byobu's other items take on a stock install) is at least the length of the long text.
+The window list is measured, so opening more windows or giving them long names moves the switch point by itself.
+On a stock byobu the long texts need roughly 150 to 175 columns, depending on the situation (copy mode is the longest).
+Everything is worked out with tmux formats, so this costs no shell call either.
+
 ## Customize
 
 Put these **after** the plugin block in `~/.config/byobu/.tmux.conf` to override the defaults.
@@ -189,15 +209,17 @@ Put these **after** the plugin block in `~/.config/byobu/.tmux.conf` to override
 set -g @byobu_hint_style "#[fg=colour45]"                  # color
 set -g @byobu_hint_single "Ctrl+F2:Split F2:New window"    # text for a single pane
 set -g @byobu_hint_enabled 0                               # hidden by default
+set -g @byobu_hint_reserve 90                              # more items in your status bar
+set -g @byobu_hint_single_short "F2:New window"            # short text for a single pane
 ```
 
-See `conf/hints.tmux` for every text variable.
+See `conf/hints.tmux` for every text variable. A single pane has three: `@byobu_hint_single` (one window), `@byobu_hint_single_windows` (two or more) and `@byobu_hint_single_short`.
 The hint text is **ASCII only** (keys are spelled `Ctrl+`, `Shift+`, `Alt+`) so that status-bar width calculation stays correct.
 Avoid non-ASCII characters and symbols such as arrows in your own text too.
 
 ## Verify it yourself
 
-The plugin is small enough to read in a few minutes (about 160 lines in total, comments included), but you can also check the claims above mechanically.
+The plugin is small enough to read in a few minutes (about 250 lines in total including install.sh and uninstall.sh, comments included), but you can also check the claims above mechanically.
 Both scripts need only bash and tmux. Neither touches your running byobu or your real config.
 
 ```bash

@@ -41,6 +41,10 @@ check_eq "hint is still prepended exactly once after re-sourcing" '#{E:@byobu_hi
 
 echo "# Hint per situation"
 check "single pane: split hint"           "Ctrl+F2:Split left/right" "$(hint)"
+check "single pane, one window: scroll and rename" "F2:New window F7:Scroll F8:Rename" "$(hint)"
+t new-window -d -t t
+check "single pane, two windows: switch instead of scroll" "F2:New window F3/F4:Switch window F8:Rename" "$(hint)"
+t kill-window -t t:1
 t split-window -h -t t
 check "several panes: move hint"          "Shift+Arrows:Move"        "$(hint)"
 check "several panes: prefix is spelled out" "Ctrl+a then Ctrl+Arrows:Resize" "$(hint)"
@@ -70,6 +74,35 @@ to send-keys -t o H; sleep 0.3
 check_eq "prefix + H turns the hint off" "0" "$(t show -gv @byobu_hint_enabled)"
 to send-keys -t o C-a H; sleep 0.3
 check_eq "prefix + H again turns it back on" "1" "$(t show -gv @byobu_hint_enabled)"
+
+echo "# Short text on a narrow terminal (real client)"
+# Formats are evaluated for the attached client so client_width is set (two panes here).
+ch() { t list-clients -t t -F "$1"; }
+kind() { [[ "$(ch '#{E:@byobu_hint}')" == *"$1"* ]] && echo long || echo short; }
+# 200 - reserve - window list is a 3-digit room against a 2-digit text length: a string
+# comparison would get this wrong and pick the short text.
+check_eq "200 columns: several panes shows the long text" "long" "$(kind 'Ctrl+a then Ctrl+Arrows:Resize')"
+# Exact boundary: set the reserve so the long text fits with 0 columns to spare, then 1 short.
+width="$(ch '#{client_width}')"
+winlist="$(ch '#{n:#{W:#{E:window-status-format} }}')"
+len="$(ch '#{n:#{E:@byobu_hint_panes}}')"
+t set -g @byobu_hint_reserve "$((width - winlist - len))"
+check_eq "boundary: exactly enough room keeps the long text" "long" "$(kind 'Ctrl+a then Ctrl+Arrows:Resize')"
+t set -g @byobu_hint_reserve "$((width - winlist - len + 1))"
+check_eq "boundary: one column short switches to the short text" "short" "$(kind 'Ctrl+a then Ctrl+Arrows:Resize')"
+t set -g @byobu_hint_reserve 70
+to resize-window -t o -x 100; sleep 0.3
+check_eq "inner client follows the outer width" "100" "$(ch '#{client_width}')"
+check "100 columns: several panes shows the short text" "Shift+Arrows:Move Shift+F11:Zoom Ctrl+F6:Close" "$(ch '#{E:@byobu_hint}')"
+t copy-mode -t t
+check "100 columns: copy mode shows the short text" "[Copy] Space:Select Enter:Copy" "$(ch '#{E:@byobu_hint}')"
+t send-keys -t t -X cancel
+to send-keys -t o C-a; sleep 0.3
+check "100 columns: prefix shows the short text" "[Ctrl+a] %/|:Split z:Zoom" "$(ch '#{E:@byobu_hint}')"
+to send-keys -t o Escape; sleep 0.3
+t kill-pane -t t:0.1
+check "100 columns: single pane shows the short text" "Ctrl+F2/Shift+F2:Split F2:New window" "$(ch '#{E:@byobu_hint}')"
+to kill-server 2>/dev/null
 
 echo "# tpm entry point (byobu-keyhints.tmux)"
 # Loads the plugin the way tpm does (scripts/source_plugins.sh): from inside the server,
