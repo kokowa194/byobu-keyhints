@@ -42,7 +42,8 @@ check_eq "hint is still prepended exactly once after re-sourcing" '#{E:@byobu_hi
 echo "# Hint per situation"
 check "single pane: split hint"           "Ctrl+F2:Split left/right" "$(hint)"
 check "single pane, one window: scroll and rename" "F2:New window F7:Scroll F8:Rename" "$(hint)"
-t new-window -d -t t
+t new-window -d -t t:1                      # explicit session:index; a bare "t" is ambiguous
+check_eq "a second window exists" "2" "$(t display -p -t t '#{session_windows}')"
 check "single pane, two windows: switch instead of scroll" "F2:New window F3/F4:Switch window F8:Rename" "$(hint)"
 t kill-window -t t:1
 t split-window -h -t t
@@ -99,7 +100,8 @@ check "100 columns: copy mode shows the short text" "[Copy] Space:Select Enter:C
 t send-keys -t t -X cancel
 to send-keys -t o C-a; sleep 0.3
 check "100 columns: prefix shows the short text" "[Ctrl+a] %/|:Split z:Zoom" "$(ch '#{E:@byobu_hint}')"
-to send-keys -t o Escape; sleep 0.3
+t switch-client -c "$client" -T root        # leave the prefix table directly, no key timing
+check_eq "prefix is released" "0" "$(ch '#{client_prefix}')"
 t kill-pane -t t:0.1
 check "100 columns: single pane shows the short text" "Ctrl+F2/Shift+F2:Split F2:New window" "$(ch '#{E:@byobu_hint}')"
 to kill-server 2>/dev/null
