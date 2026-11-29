@@ -31,7 +31,7 @@ import pyte
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_OUT = os.path.join(REPO, "docs", "demo.svg")
 
-COLS, ROWS = 140, 14  # wide enough for the longest hint (copy mode) plus the clock
+COLS, ROWS = 180, 14  # wide enough for the long (not *_short) copy-mode hint plus the clock
 
 # Geometry, in SVG user units (one unit is about one pixel at 100% zoom).
 FONT_SIZE = 14
@@ -166,7 +166,7 @@ def make_sandbox(root):
         "TMUX_TMPDIR": os.path.join(root, "tmux-tmp"),
     }
     os.makedirs(env["TMUX_TMPDIR"])
-    subprocess.run([os.path.join(REPO, "install.sh"), "--no-rgb-fix", "--no-layout"],
+    subprocess.run([os.path.join(REPO, "install.sh"), "--no-rgb-fix"],
                    env=env, check=True, stdout=subprocess.DEVNULL)
     # Answer byobu's first-run "ctrl-a mode" question up front. Screen mode makes
     # Ctrl+a the prefix, which is what the README describes.

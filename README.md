@@ -9,13 +9,12 @@
 ![shell: bash only](https://img.shields.io/badge/shell-bash_only-lightgrey)
 ![no sudo, no network](https://img.shields.io/badge/install-no_sudo%2C_no_network-success)
 
-A small plugin for byobu (tmux backend). v0.2.0
+A small plugin for byobu (tmux backend). v0.3.0
 
 ![Demo: the hint in the status bar changes as you split panes, press the prefix, zoom, enter copy mode and turn on "type into all panes"](docs/demo.svg)
 
 1. **Context-sensitive shortcut hints**: the status bar shows the keys that work in your current situation.
 2. **Optional: rgb-garbage fix**: stops strings like `11;rgb:1717/1414/2121` from leaking into your prompt. Off by default; `install.sh` asks whether you want it.
-3. **Optional: default 2x2 layout**: every new byobu session starts split into four panes, all opened in your home directory. Off by default; `install.sh` asks whether you want it. See [the layout section](#default-2x2-layout-optional).
 
 ```
  0:bash 1:vim*   Shift+Arrows:Move Ctrl+a then Ctrl+Arrows:Resize Shift+F11:Zoom Ctrl+F6:Close  2x3.0GHz 11-14 21:30
@@ -32,7 +31,9 @@ Checked from the top; the first match wins.
 | Typing into all panes (`Alt+F9`) | a **red warning** and the key to turn it off |
 | Zoomed (`Shift+F11`) | the key to unzoom |
 | Several panes in the window | move, resize, zoom, close |
-| A single pane | split, new window, switch window, rename |
+| A single pane | split, new window, rename, and scroll back (one window) or switch window (two or more) |
+
+On a narrow terminal, where the full text would be cut off, a shorter text with only the most used keys is shown instead, or no hint at all if even that does not fit (see [Narrow terminals](#narrow-terminals)).
 
 The hint calls no shell scripts. It is built purely from tmux format conditionals,
 so it costs nothing and switches the instant you press a key.
@@ -63,12 +64,11 @@ cd ~/.local/share/byobu-keyhints
 ./install.sh
 ```
 
-`install.sh` does four things. Running it again never adds a second block.
+`install.sh` does three things. Running it again never adds a second block.
 
 1. Backs up your existing `.tmux.conf` (as `.tmux.conf.bak-<timestamp>`; skipped if the file is empty).
 2. Asks whether to enable the optional [rgb-garbage fix](#the-rgb-garbage-fix-optional) (default: no).
-3. Asks whether to enable the optional [default 2x2 layout](#default-2x2-layout-optional) (default: no). If yes, it writes `windows.tmux` next to `.tmux.conf`.
-4. Appends a block to byobu's `.tmux.conf` that loads this plugin:
+3. Appends a block to byobu's `.tmux.conf` that loads this plugin:
 
 ```tmux
 # >>> byobu-keyhints >>>
@@ -82,11 +82,9 @@ To skip the question, pass a flag:
 ```bash
 ./install.sh --with-rgb-fix   # enable the fix
 ./install.sh --no-rgb-fix     # don't enable it
-./install.sh --with-layout    # enable the 2x2 layout
-./install.sh --no-layout      # don't enable it
 ```
 
-The flags can be combined. Without a terminal (for example in a script) and without a flag, both options are left off.
+Without a terminal (for example in a script) and without a flag, the fix is left off.
 To change the choice later, run `./uninstall.sh` and then `./install.sh` again, or add or remove the `set -g @byobu_fix_osc_garbage 1` line by hand.
 
 The block goes into `~/.byobu/.tmux.conf` if `~/.byobu` exists, otherwise into `~/.config/byobu/.tmux.conf` (the same lookup order as byobu).
@@ -131,7 +129,6 @@ Then press `F5`, and press `prefix`, then `Shift+i` (`I`) to let tpm download th
 
 - **Use `@tpm_plugins`, not `set -g @plugin`.** tpm finds `@plugin` lines by reading `~/.tmux.conf` (or `~/.config/tmux/tmux.conf`), but byobu loads its own `.tmux.conf` instead, so tpm never sees them. `@tpm_plugins` is read from the running tmux, so it works from byobu's file. (If you already keep `@plugin` lines in `~/.tmux.conf`, adding `source-file ~/.tmux.conf` before the `run` line also works.)
 - To enable the [rgb-garbage fix](#the-rgb-garbage-fix-optional), put `set -g @byobu_fix_osc_garbage 1` **before** the `run` line.
-- The [default 2x2 layout](#default-2x2-layout-optional) is only available through `install.sh`.
 - Pick one route. Using both tpm and `install.sh` is harmless (loading twice does not stack anything), but pointless.
 - tpm itself uses `git` and the network to download plugins. The "no sudo, no network" badge describes the `install.sh` route.
 - Uninstall: remove `kokowa194/byobu-keyhints` from `@tpm_plugins`, press `prefix`, then `Alt+u`, and restart byobu.
@@ -149,7 +146,8 @@ Run `./uninstall.sh` and `./install.sh` again from the new location.
 |---|---|
 | No hint appears | Did you press `F5`? Did you turn it off with `prefix` then `H`? If `~/.byobu` exists, it takes priority and the block was installed there. |
 | `escape-time` is still 0 | You may not have enabled the rgb fix (see the install steps). If you did, quit byobu and start it again. |
-| The right end is cut off and the first key names are missing | The terminal is too narrow. With several panes or after pressing the prefix you need about 140 columns. Shorten the text (see [Customize](#customize)). |
+| The start of the hint is cut off | Your status bar shows more than byobu's stock items (for example hostname or IP address). Raise `@byobu_hint_reserve` (see [Narrow terminals](#narrow-terminals)). |
+| The hint is gone on a narrow terminal | Expected below about 110 to 120 columns: not even the short text fits next to byobu's own items, so the hint steps aside instead of covering the window list. Widen the terminal, or lower `@byobu_hint_reserve` if your status bar has fewer items. |
 
 ### Uninstall
 
@@ -157,7 +155,7 @@ Run `./uninstall.sh` and `./install.sh` again from the new location.
 ./uninstall.sh
 ```
 
-Removes only the block that `install.sh` added, leaving the rest of `.tmux.conf` untouched. If you enabled the 2x2 layout, it also empties `windows.tmux` (only when the file is exactly what `install.sh` wrote).
+Removes only the block that `install.sh` added, leaving the rest of `.tmux.conf` untouched. If you enabled the 2x2 layout that `install.sh --with-layout` offered up to v0.2.0, it also empties `windows.tmux` (only when the file is exactly what `install.sh` wrote).
 To fully restore `escape-time` and the key bindings, restart byobu.
 
 ## The rgb-garbage fix (optional)
@@ -177,28 +175,6 @@ If junk still appears, raise the value by adding `set -sg escape-time 100` at th
 The same symptom has been reported outside byobu, for example in
 [microsoft/terminal #18004](https://github.com/microsoft/terminal/issues/18004).
 
-## Default 2x2 layout (optional)
-
-With `./install.sh --with-layout`, every new byobu session starts like this, all four panes opened in your home directory and the cursor in the top-left one:
-
-```
-+-----------+-----------+
-|     0     |     2     |
-+-----------+-----------+
-|     1     |     3     |
-+-----------+-----------+
-```
-
-It works through byobu's own `windows.tmux` file (`~/.config/byobu/windows.tmux`), which byobu hands to tmux when it creates a session. The plugin adds no code of its own for this.
-
-Things to know:
-
-- **Only new sessions get the layout.** An already running session is not changed.
-- **`byobu` always starts a new session** while `windows.tmux` is non-empty. Normally byobu offers a menu to attach to an existing session; with a custom `windows.tmux` it skips that menu. If byobu auto-starts when you open a WSL terminal, each new terminal gets its own fresh 2x2 session.
-- **`windows.tmux` is one line.** byobu splits the file on whitespace into tmux's command line, so comments and quotes cannot be used. For the same reason the home directory is written as an absolute path.
-- **A `windows.tmux` you wrote yourself is never overwritten.** `install.sh --with-layout` stops and tells you. `uninstall.sh` only empties the file if its content is exactly what `install.sh` wrote.
-- To use another layout, edit `windows.tmux` by hand (for example `new-session ; split-window -h`). Run `./uninstall.sh` first if you want the plugin to forget about the file.
-
 ## Windows Terminal conflicts
 
 These byobu keys are often taken by Windows Terminal's defaults, so the hints do not show them.
@@ -208,6 +184,24 @@ These byobu keys are often taken by Windows Terminal's defaults, so the hints do
 | `Alt+Shift+Arrows` (resize pane) | WT pane resize | `prefix`, then `Ctrl+Arrows` |
 | `Alt+Left/Right` (switch window) | WT pane focus movement | `F3` / `F4` |
 
+## Narrow terminals
+
+Each hint has a long and a short text. The long one is shown when it fits next to byobu's own status items; otherwise the short one is. If even the short one does not fit, no hint is shown, because a cut-off hint would also cover the window list.
+
+| Situation | Short text |
+|---|---|
+| After the prefix | `[Ctrl+a] %/\|:Split z:Zoom [:Copy d:Detach` |
+| Copy mode | `[Copy] Space:Select Enter:Copy /:Search q:Quit` |
+| Several panes | `Shift+Arrows:Move Shift+F11:Zoom Ctrl+F6:Close` |
+| A single pane | `Ctrl+F2/Shift+F2:Split F2:New window` |
+
+The zoom and "all panes" hints are short already. They are never shortened and are shown at any width, so the warning about typing into all panes cannot disappear.
+
+"Fits" means: terminal width minus the window list minus `@byobu_hint_reserve` (default `70`, the columns byobu's other items take on a stock install) is at least the length of the long text.
+The window list is measured, so opening more windows or giving them long names moves the switch point by itself.
+On a stock byobu with one window, the long texts need roughly 150 to 175 columns and the short ones 110 to 120, depending on the situation (copy mode is the longest).
+Everything is worked out with tmux formats, so this costs no shell call either.
+
 ## Customize
 
 Put these **after** the plugin block in `~/.config/byobu/.tmux.conf` to override the defaults.
@@ -216,15 +210,17 @@ Put these **after** the plugin block in `~/.config/byobu/.tmux.conf` to override
 set -g @byobu_hint_style "#[fg=colour45]"                  # color
 set -g @byobu_hint_single "Ctrl+F2:Split F2:New window"    # text for a single pane
 set -g @byobu_hint_enabled 0                               # hidden by default
+set -g @byobu_hint_reserve 90                              # more items in your status bar
+set -g @byobu_hint_single_short "F2:New window"            # short text for a single pane
 ```
 
-See `conf/hints.tmux` for every text variable.
+See `conf/hints.tmux` for every text variable. A single pane has three: `@byobu_hint_single` (one window), `@byobu_hint_single_windows` (two or more) and `@byobu_hint_single_short`.
 The hint text is **ASCII only** (keys are spelled `Ctrl+`, `Shift+`, `Alt+`) so that status-bar width calculation stays correct.
 Avoid non-ASCII characters and symbols such as arrows in your own text too.
 
 ## Verify it yourself
 
-The plugin is small enough to read in a few minutes (about 160 lines in total, comments included), but you can also check the claims above mechanically.
+The plugin is small enough to read in a few minutes (about 250 lines in total including install.sh and uninstall.sh, comments included), but you can also check the claims above mechanically.
 Both scripts need only bash and tmux. Neither touches your running byobu or your real config.
 
 ```bash
@@ -237,7 +233,7 @@ TPM_DIR=/path/to/tpm bash tests/tpm.sh   # does the README's tpm setup work? (sk
 
 - the shell scripts contain no network commands, `sudo`, `eval`, `base64`, `chmod`/`chown` or recursive `rm`, and no URLs appear in any script or `.tmux` file;
 - the `.tmux` files run no shell commands (no `run-shell`, no `#(...)`, and every `if-shell` uses `-F`);
-- `install.sh` / `uninstall.sh`, run against a throwaway `HOME`, create only `.config/byobu/.tmux.conf` and `windows.tmux`, and uninstall leaves both empty again;
+- `install.sh` / `uninstall.sh`, run against a throwaway `HOME`, create only `.config/byobu/.tmux.conf`, and uninstall leaves it empty again;
 - every tracked file is plain text, and `byobu-keyhints.tmux` (the tpm entry point) is the only executable `.tmux` file;
 - `shellcheck` is clean (skipped if it is not installed).
 
